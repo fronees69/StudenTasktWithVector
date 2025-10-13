@@ -4,10 +4,11 @@
 #include <Windows.h>
 #include <cctype>
 #include <vector>
+#include <algorithm>
 
 using namespace std;
 
-struct Student 
+struct Student
 {
     string name;
     string surname;
@@ -18,14 +19,27 @@ struct Student
 bool isValidName(const string& str)
 {
     if (str.empty()) return false;
-    for (char ch : str) 
+    for (char ch : str)
     {
         if (!isalpha(static_cast<unsigned char>(ch))) return false;
     }
     return true;
 }
 
-void saveToFile(const vector<Student>& students) 
+void sortByAlph(vector<Student> students) {
+    if (students.empty()) {
+        cout << "Spisok studentov pust. Nechego sortirovat.\n";
+        return;
+    }
+    sort(students.begin(), students.end(), [](const Student& a, const Student& b)
+        {
+            return a.surname < b.surname;
+        });
+    cout << "Spisok otsortirovan po familii.\n";
+    showStudents(students);
+}
+
+void saveToFile(const vector<Student>& students)
 {
     const string FILE_OF_DATA = "Database.txt";
     ofstream fout(FILE_OF_DATA);
@@ -35,18 +49,18 @@ void saveToFile(const vector<Student>& students)
         return;
     }
     fout << students.size() << endl;
-    for (const auto& s : students) 
+    for (const auto& s : students)
     {
         fout << s.name << " " << s.surname << " " << s.age << " " << s.group << endl;
     }
     fout.close();
 }
 
-void loadFile(vector<Student>& students) 
+void loadFile(vector<Student>& students)
 {
     const string FILE_OF_DATA = "Database.txt";
     ifstream fin(FILE_OF_DATA);
-    if (!fin) 
+    if (!fin)
     {
         cout << "Файл не найден\n";
         return;
@@ -54,11 +68,12 @@ void loadFile(vector<Student>& students)
     int count;
     fin >> count;
     students.resize(count);
-    for (int i = 0; i < count; i++) 
+    for (int i = 0; i < count; i++)
     {
         fin >> students[i].name >> students[i].surname >> students[i].age >> students[i].group;
     }
     fin.close();
+    sortStudent(students);
 }
 
 void showMenu()
@@ -73,14 +88,14 @@ void showMenu()
     cout << "Выберите пункт: ";
 }
 
-void showStudents(const vector<Student>& students) 
+void showStudents(const vector<Student>& students)
 {
-    if (students.empty()) 
+    if (students.empty())
     {
         cout << "Список студентов пуст.\n";
         return;
     }
-    for (size_t i = 0; i < students.size(); i++) 
+    for (size_t i = 0; i < students.size(); i++)
     {
         cout << i + 1 << ". " << students[i].name << " "
             << students[i].surname << ", возраст: "
@@ -89,12 +104,12 @@ void showStudents(const vector<Student>& students)
     }
 }
 
-void addStudent(vector<Student>& students) 
+void addStudent(vector<Student>& students)
 {
     Student s;
     cout << "Введите имя: ";
     cin >> s.name;
-    while (!isValidName(s.name)) 
+    while (!isValidName(s.name))
     {
         cout << "Имя должно содержать только буквы. Повторите ввод: ";
         cin >> s.name;
@@ -102,14 +117,14 @@ void addStudent(vector<Student>& students)
 
     cout << "Введите фамилию: ";
     cin >> s.surname;
-    while (!isValidName(s.surname)) 
+    while (!isValidName(s.surname))
     {
         cout << "Фамилия должна содержать только буквы. Повторите ввод: ";
         cin >> s.surname;
     }
 
     cout << "Введите возраст: ";
-    while (!(cin >> s.age) || s.age < 10 || s.age > 100) 
+    while (!(cin >> s.age) || s.age < 10 || s.age > 100)
     {
         cout << "Возраст должен быть числом от 10 до 100. Повторите ввод: ";
         cin.clear();
@@ -125,13 +140,14 @@ void addStudent(vector<Student>& students)
     }
 
     students.push_back(s);
+    sortStudent(students);
     cout << "Студент добавлен.\n";
     saveToFile(students);
 }
 
-void changeStudent(vector<Student>& students) 
+void changeStudent(vector<Student>& students)
 {
-    if (students.empty()) 
+    if (students.empty())
     {
         cout << "Нет студентов для изменения.\n";
         return;
@@ -140,7 +156,7 @@ void changeStudent(vector<Student>& students)
     showStudents(students);
     cout << "Введите номер студента для изменения: ";
     int index;
-    while (!(cin >> index) || index <= 0 || index > students.size()) 
+    while (!(cin >> index) || index <= 0 || index > students.size())
     {
         cout << "Неправильный номер. Повторите ввод: ";
         cin.clear();
@@ -150,7 +166,7 @@ void changeStudent(vector<Student>& students)
 
     cout << "Введите новое имя: ";
     cin >> students[index].name;
-    while (!isValidName(students[index].name)) 
+    while (!isValidName(students[index].name))
     {
         cout << "Имя должно содержать только буквы. Повторите ввод: ";
         cin >> students[index].name;
@@ -158,14 +174,14 @@ void changeStudent(vector<Student>& students)
 
     cout << "Введите новую фамилию: ";
     cin >> students[index].surname;
-    while (!isValidName(students[index].surname)) 
+    while (!isValidName(students[index].surname))
     {
         cout << "Фамилия должна содержать только буквы. Повторите ввод: ";
         cin >> students[index].surname;
     }
 
     cout << "Введите новый возраст: ";
-    while (!(cin >> students[index].age) || students[index].age < 10 || students[index].age > 100) 
+    while (!(cin >> students[index].age) || students[index].age < 10 || students[index].age > 100)
     {
         cout << "Возраст должен быть числом от 10 до 100. Повторите ввод: ";
         cin.clear();
@@ -174,19 +190,20 @@ void changeStudent(vector<Student>& students)
 
     cout << "Введите новый класс студента: ";
     cin >> students[index].group;
-    while (students[index].group.empty()) 
+    while (students[index].group.empty())
     {
         cout << "Класс не может быть пустым. Повторите ввод: ";
         cin >> students[index].group;
     }
 
+    sortStudent(students);
     cout << "Данные студента обновлены.\n";
     saveToFile(students);
 }
 
-void deleteStudent(vector<Student>& students) 
+void deleteStudent(vector<Student>& students)
 {
-    if (students.empty()) 
+    if (students.empty())
     {
         cout << "Нет студентов для удаления.\n";
         return;
@@ -195,7 +212,7 @@ void deleteStudent(vector<Student>& students)
     showStudents(students);
     cout << "Введите номер студента для удаления: ";
     int index;
-    while (!(cin >> index) || index <= 0 || index > students.size()) 
+    while (!(cin >> index) || index <= 0 || index > students.size())
     {
         cout << "Неправильный номер. Повторите ввод: ";
         cin.clear();
@@ -204,13 +221,14 @@ void deleteStudent(vector<Student>& students)
     index--;
 
     students.erase(students.begin() + index);
+    sortStudent(students);
     cout << "Студент удалён.\n";
     saveToFile(students);
 }
 
-void searchStudent(const vector<Student>& students) 
+void searchStudent(const vector<Student>& students)
 {
-    if (students.empty()) 
+    if (students.empty())
     {
         cout << "Список пуст.\n";
         return;
@@ -221,22 +239,22 @@ void searchStudent(const vector<Student>& students)
     cin >> studentSurname;
 
     bool isFound = false;
-    for (size_t i = 0; i < students.size(); i++) 
+    for (size_t i = 0; i < students.size(); i++)
     {
-        if (students[i].surname == studentSurname) 
+        if (students[i].surname == studentSurname)
         {
             cout << i + 1 << ". " << students[i].name << " " << students[i].surname
                 << ", группа: " << students[i].group << ", возраст: " << students[i].age << endl;
             isFound = true;
         }
     }
-    if (!isFound) 
+    if (!isFound)
     {
         cout << "Студент не найден.\n";
     }
 }
 
-int main() 
+int main()
 {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
@@ -244,11 +262,11 @@ int main()
     vector<Student> students;
     loadFile(students);
 
-    while (true) 
+    while (true)
     {
         showMenu();
         int choice;
-        if (!(cin >> choice)) 
+        if (!(cin >> choice))
         {
             cout << "Ошибка ввода. Введите число.\n";
             cin.clear();
@@ -256,7 +274,7 @@ int main()
             continue;
         }
 
-        switch (choice) 
+        switch (choice)
         {
         case 1:
             showStudents(students);
@@ -281,3 +299,6 @@ int main()
         }
     }
 }
+
+
+
